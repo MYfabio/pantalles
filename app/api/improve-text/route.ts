@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { requireUsuari } from "@/lib/admin";
+import { AI_INPUT_MAX, AI_TIMEOUT_MS, consumirCupoIa } from "@/lib/ai-limits";
 
 const SYSTEM_PROMPT = `Ets un redactor especialitzat en senyalètica digital per a un institut.
 Reescriu el text que et donin perquè quedi més clar, concís i fàcil de llegir en menys de 5 segons a 3-5 metres de distància.
@@ -20,15 +20,17 @@ const MODEL_CANDIDATES = [process.env.GEMINI_MODEL, "gemini-3.6-flash", "gemini-
 );
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    return NextResponse.json({ error: "No autoritzat" }, { status: 401 });
-  }
+  const usuari = await requireUsuari();
+  if (usuari instanceof NextResponse) return usuari;
 
   const { text } = await req.json();
 
-  if (!text || !text.trim()) {
+  if (typeof text !== "string" || !text.trim()) {
     return NextResponse.json({ error: "Falta el text" }, { status: 400 });
+  }
+
+  if (text.length > AI_INPUT_MAX) {
+    return NextResponse.json({ error: `El text és massa llarg (màxim ${AI_INPUT_MAX} caràcters)` }, { status: 400 });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -36,13 +38,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "GEMINI_API_KEY no configurada" }, { status: 500 });
   }
 
+  const sensCupo = await consumirCupoIa(usuari.id, "text");
+  if (sensCupo) return sensCupo;
+
   const genAI = new GoogleGenerativeAI(apiKey);
   let lastError: any = null;
 
   for (const modelName of MODEL_CANDIDATES) {
     try {
       const model = genAI.getGenerativeModel({ model: modelName, systemInstruction: SYSTEM_PROMPT });
-      const result = await model.generateContent(text);
+      const result = await model.generateContent(text, { timeout: AI_TIMEOUT_MS });
       const improved = result.response.text().trim();
       return NextResponse.json({ text: improved });
     } catch (error: any) {

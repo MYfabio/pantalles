@@ -148,6 +148,16 @@ model StoredImage {
   createdAt DateTime @default(now())
 }
 
+// Peticions d'IA per persona i dia (lib/ai-limits.ts). Només recomptes.
+model AiUsage {
+  userId String
+  day    String
+  kind   String
+  count  Int    @default(0)
+
+  @@id([userId, day, kind])
+}
+
 model SustainabilityIndicator {
   id           String   @id @default(cuid())
   key          String   @unique

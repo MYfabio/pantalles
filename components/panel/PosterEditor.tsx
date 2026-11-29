@@ -225,6 +225,7 @@ export default function PosterEditor({
         <p className="text-xs text-gray-500 mb-2">
           Explica què vols comunicar, amb les dates i hores. La IA hi afegeix sola la mida de la
           pantalla, els colors i que tot el text vagi en català i es llegeixi de lluny.
+          <strong> No hi posis noms ni dades d&apos;alumnat.</strong>
         </p>
         <textarea
           id="poster-desc"

@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { VIDEO_MAX_BYTES, VIDEO_TYPES } from "@/lib/media-limits";
+import { requireUsuari } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
+
+/** Primers bytes: el `file.type` el decideix qui puja i no és de fiar. */
+function esVideo(b: Buffer, type: string): boolean {
+  if (type === "video/mp4") return b.length >= 12 && b.subarray(4, 8).toString("ascii") === "ftyp";
+  return b.length >= 4 && b.readUInt32BE(0) === 0x1a45dfa3;
+}
 
 /**
  * Desa el vídeo d'un bloc i en retorna l'adreça.
@@ -17,10 +22,8 @@ export const dynamic = "force-dynamic";
  * dades.
  */
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    return NextResponse.json({ error: "No autoritzat" }, { status: 401 });
-  }
+  const usuari = await requireUsuari();
+  if (usuari instanceof NextResponse) return usuari;
 
   try {
     const form = await req.formData();
@@ -40,6 +43,9 @@ export async function POST(req: NextRequest) {
     }
 
     const bytes = Buffer.from(await file.arrayBuffer());
+    if (!esVideo(bytes, file.type)) {
+      return NextResponse.json({ error: "El fitxer no és un vídeo MP4 o WebM" }, { status: 400 });
+    }
     const media = await prisma.storedImage.create({
       data: { mime: file.type, bytes, size: bytes.length },
       select: { id: true },

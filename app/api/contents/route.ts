@@ -1,21 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { requireUsuari } from "@/lib/admin";
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  }
-  const authorId = (session.user as any)?.id;
-  if (!authorId) {
-    return NextResponse.json(
-      { error: "Sessió invàlida, torna a iniciar sessió" },
-      { status: 401 }
-    );
-  }
-
+  const usuari = await requireUsuari();
+  if (usuari instanceof NextResponse) return usuari;
   const { title, body, status, screenIds, department, generatedHtml } = await req.json();
   try {
     const content = await prisma.content.create({
@@ -25,7 +14,7 @@ export async function POST(req: NextRequest) {
         status,
         department,
         generatedHtml,
-        authorId,
+        authorId: usuari.id,
         screens: {
           create: ((screenIds || []) as string[]).map((screenId) => ({ screenId })),
         },
@@ -44,18 +33,16 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  }
+  const usuari = await requireUsuari();
+  if (usuari instanceof NextResponse) return usuari;
   try {
     const contents = await prisma.content.findMany({
-      include: { author: true, screens: true },
+      include: { author: { select: { id: true, name: true } }, screens: true },
       orderBy: { createdAt: "desc" },
     });
     return NextResponse.json(contents);
   } catch (error) {
     console.error("ERROR CONTENTS:", error);
-    return NextResponse.json({ error: String(error) }, { status: 500 });
+    return NextResponse.json({ error: "Error obtenint els continguts" }, { status: 500 });
   }
 }

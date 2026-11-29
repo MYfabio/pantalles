@@ -87,9 +87,14 @@ Context complet per treballar-hi: [`docs/PROMPT-INICIO.md`](docs/PROMPT-INICIO.m
 
 ## Accés
 
-L'usuari administrador es crea amb el seed (`npm run seed`). La contrasenya
-**no** es documenta aquí: es defineix per variable d'entorn a cada entorn i es
-canvia abans de qualsevol desplegament públic.
+L'usuari administrador i l'editor es creen amb el seed (`npm run seed`). Les
+contrasenyes **no** són al repositori: venen de `SEED_ADMIN_PASSWORD` i
+`SEED_EDITOR_PASSWORD` (10 caràcters o més) i el seed no canvia mai les d'un
+usuari que ja existeix.
+
+L'entrada es bloqueja quinze minuts després de 8 intents fallits, i les
+funcions d'IA tenen un límit per persona i dia (`AI_DAILY_LIMIT_TEXT`,
+`AI_DAILY_LIMIT_IMAGE`).
 
 ## Posada en marxa
 

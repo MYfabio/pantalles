@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { requireUsuari } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    return NextResponse.json({ error: "No autoritzat" }, { status: 401 });
-  }
+  const usuari = await requireUsuari();
+  if (usuari instanceof NextResponse) return usuari;
 
   const panelId = req.nextUrl.searchParams.get("panelId");
 
@@ -26,10 +23,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    return NextResponse.json({ error: "No autoritzat" }, { status: 401 });
-  }
+  const usuari = await requireUsuari();
+  if (usuari instanceof NextResponse) return usuari;
 
   const { blocks } = await req.json();
 

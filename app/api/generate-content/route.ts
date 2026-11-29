@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { requireUsuari } from "@/lib/admin";
+import { AI_INPUT_MAX, AI_TIMEOUT_MS, consumirCupoIa } from "@/lib/ai-limits";
 
 const DEPARTMENTS = ["SECRETARIA", "ESO_BATXILLERAT", "FP", "GENERAL"] as const;
 type Department = (typeof DEPARTMENTS)[number];
@@ -78,21 +78,26 @@ function cleanHtml(raw: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    return NextResponse.json({ error: "No autoritzat" }, { status: 401 });
-  }
+  const usuari = await requireUsuari();
+  if (usuari instanceof NextResponse) return usuari;
 
   const { department, content } = await req.json();
 
-  if (!content || !department || !DEPARTMENTS.includes(department)) {
+  if (typeof content !== "string" || !content.trim() || !department || !DEPARTMENTS.includes(department)) {
     return NextResponse.json({ error: "Falten camps obligatoris" }, { status: 400 });
+  }
+
+  if (content.length > AI_INPUT_MAX) {
+    return NextResponse.json({ error: `El text és massa llarg (màxim ${AI_INPUT_MAX} caràcters)` }, { status: 400 });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: "GEMINI_API_KEY no configurada" }, { status: 500 });
   }
+
+  const sensCupo = await consumirCupoIa(usuari.id, "text");
+  if (sensCupo) return sensCupo;
 
   const genAI = new GoogleGenerativeAI(apiKey);
   const userPrompt = `${DEPARTMENT_GUIDANCE[department as Department]}\n\nContingut a mostrar:\n${content}`;
@@ -112,7 +117,7 @@ export async function POST(req: NextRequest) {
         model: modelName,
         systemInstruction: SYSTEM_PROMPT,
       });
-      const result = await model.generateContent(userPrompt);
+      const result = await model.generateContent(userPrompt, { timeout: AI_TIMEOUT_MS });
       const html = cleanHtml(result.response.text());
       return NextResponse.json({ html });
     } catch (error: any) {

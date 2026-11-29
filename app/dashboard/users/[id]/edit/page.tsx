@@ -53,7 +53,8 @@ export default function EditUserPage() {
       if (res.ok) {
         router.push("/dashboard/users");
       } else {
-        alert("Error actualitzant usuari");
+        const data = await res.json().catch(() => null);
+        alert(data?.error || "Error actualitzant usuari");
       }
     } catch (error) {
       alert("Error: " + error);
@@ -106,7 +107,7 @@ export default function EditUserPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-              minLength={8}
+              minLength={10}
             />
           </div>
 

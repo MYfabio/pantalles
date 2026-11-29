@@ -277,7 +277,11 @@ export default function NewContentPage() {
                 onChange={(e) => setAiContent(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg h-32"
                 placeholder="Escriu aqui la informacio que vols mostrar a la pantalla..."
+                maxLength={2000}
               />
+              <p className="text-xs text-gray-500 mt-1">
+                S&apos;envia a la IA de Google: no hi posis noms ni dades d&apos;alumnat.
+              </p>
             </div>
 
             <div>

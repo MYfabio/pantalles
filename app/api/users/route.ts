@@ -3,6 +3,7 @@ import { dominiDe, enviarAvis, rolComu } from "@/lib/avisos";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { PASSWORD_ERROR, PASSWORD_MIN } from "@/lib/password";
 
 export async function GET() {
   const admin = await requireAdmin();
@@ -38,6 +39,10 @@ export async function POST(req: NextRequest) {
   }
   if (!name || !email || !password) {
     return NextResponse.json({ error: "Falten camps obligatoris" }, { status: 400 });
+  }
+
+  if (typeof password !== "string" || password.length < PASSWORD_MIN) {
+    return NextResponse.json({ error: PASSWORD_ERROR }, { status: 400 });
   }
 
   try {

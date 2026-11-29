@@ -3,6 +3,7 @@ import { dominiDe, enviarAvis, rolComu } from "@/lib/avisos";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin";
 import bcrypt from "bcryptjs";
+import { PASSWORD_ERROR, PASSWORD_MIN } from "@/lib/password";
 
 const userSelect = {
   id: true,
@@ -41,6 +42,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const { name, email, password, role, active } = await req.json();
   if (role !== undefined && !ROLS.includes(role)) {
     return NextResponse.json({ error: "Rol no vàlid" }, { status: 400 });
+  }
+  if (password && (typeof password !== "string" || password.length < PASSWORD_MIN)) {
+    return NextResponse.json({ error: PASSWORD_ERROR }, { status: 400 });
   }
   // Un admin no es pot treure el rol ni desactivar-se: es quedaria el centre sense ningú que gestioni.
   if (params.id === admin.id && ((role !== undefined && role !== "ADMIN") || active === false)) {

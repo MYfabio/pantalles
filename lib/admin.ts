@@ -25,6 +25,12 @@ export async function usuariActual(): Promise<UsuariActual | null> {
   return { id: user.id, role: user.role };
 }
 
+/** Retorna l'usuari amb sessió i compte actiu, o la resposta d'error que cal tornar. */
+export async function requireUsuari(): Promise<UsuariActual | NextResponse> {
+  const u = await usuariActual();
+  return u ?? NextResponse.json({ error: "No autoritzat" }, { status: 401 });
+}
+
 /** Retorna l'usuari si és ADMIN, o la resposta d'error que cal tornar. */
 export async function requireAdmin(): Promise<UsuariActual | NextResponse> {
   const u = await usuariActual();

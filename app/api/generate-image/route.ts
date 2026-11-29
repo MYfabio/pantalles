@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { buildPosterPrompt, POSTER_RATIO } from "@/lib/poster-prompt";
 import { isHexColor } from "@/lib/panel-theme";
+import { requireUsuari } from "@/lib/admin";
+import { AI_INPUT_MAX, consumirCupoIa } from "@/lib/ai-limits";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -24,10 +24,8 @@ const TIMEOUT_MS = 50_000;
  * no l'única via.
  */
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    return NextResponse.json({ error: "No autoritzat" }, { status: 401 });
-  }
+  const usuari = await requireUsuari();
+  if (usuari instanceof NextResponse) return usuari;
 
   const { description, primary, dark } = await req.json();
   if (typeof description !== "string" || !description.trim()) {
@@ -38,6 +36,13 @@ export async function POST(req: NextRequest) {
   if (!apiKey) {
     return NextResponse.json({ error: "La IA no està configurada. Puja la imatge a mà." }, { status: 500 });
   }
+
+  if (description.length > AI_INPUT_MAX) {
+    return NextResponse.json({ error: `La descripció és massa llarga` }, { status: 400 });
+  }
+
+  const sensCupo = await consumirCupoIa(usuari.id, "image");
+  if (sensCupo) return sensCupo;
 
   const prompt = buildPosterPrompt({
     description,

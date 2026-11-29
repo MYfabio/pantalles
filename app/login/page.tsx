@@ -14,7 +14,8 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
     const res = await signIn("credentials", { email, password, redirect: false });
-    if (res?.error) setError("Credencials incorrectes");
+    if (res?.error === "BLOQUEJAT") setError("Massa intents. Torna-ho a provar d'aquí a quinze minuts.");
+    else if (res?.error) setError("Credencials incorrectes");
     else router.push("/dashboard");
   };
 

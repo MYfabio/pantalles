@@ -25,7 +25,8 @@ export default function NewUserPage() {
       if (res.ok) {
         router.push("/dashboard/users");
       } else {
-        alert("Error creant usuari");
+        const data = await res.json().catch(() => null);
+        alert(data?.error || "Error creant usuari");
       }
     } catch (error) {
       alert("Error: " + error);
@@ -75,7 +76,7 @@ export default function NewUserPage() {
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg"
               required
-              minLength={8}
+              minLength={10}
             />
           </div>
 

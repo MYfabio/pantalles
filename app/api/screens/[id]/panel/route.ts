@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ensureOwnPanel, loadFromScreen, undoLoad } from "@/lib/screen-panel";
+import { requireUsuari } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +26,8 @@ async function describe(screenId: string) {
 
 /** El contingut propi d'una pantalla (es crea o se separa si cal). */
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    return NextResponse.json({ error: "No autoritzat" }, { status: 401 });
-  }
+  const usuari = await requireUsuari();
+  if (usuari instanceof NextResponse) return usuari;
   try {
     const exists = await prisma.screen.findUnique({ where: { id: params.id }, select: { id: true } });
     if (!exists) return NextResponse.json({ error: "Pantalla no trobada" }, { status: 404 });
@@ -45,10 +42,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 
 /** Carrega el contingut d'una altra pantalla, o desfà l'última càrrega. */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    return NextResponse.json({ error: "No autoritzat" }, { status: 401 });
-  }
+  const usuari = await requireUsuari();
+  if (usuari instanceof NextResponse) return usuari;
   const { action, fromScreenId } = await req.json();
   try {
     if (action === "load") {

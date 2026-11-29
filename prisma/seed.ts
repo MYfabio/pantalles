@@ -3,30 +3,20 @@ import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
+// Les contrasenyes inicials venen de l'entorn i no s'escriuen mai al repositori.
+async function crearUsuari(email: string, name: string, role: string, variable: string) {
+  if (await prisma.user.findUnique({ where: { email } })) return;
+  const password = process.env[variable];
+  if (!password || password.length < 10) {
+    console.warn(`No es crea ${email}: cal la variable ${variable} (10 caràcters o més).`);
+    return;
+  }
+  await prisma.user.create({ data: { email, name, role, password: await bcrypt.hash(password, 10) } });
+}
+
 async function main() {
-  const hash = await bcrypt.hash("admin1234", 10);
-
-  await prisma.user.upsert({
-    where: { email: "admin@escolaindustrial.cat" },
-    update: {},
-    create: {
-      email: "admin@escolaindustrial.cat",
-      name: "Admin",
-      password: hash,
-      role: "ADMIN",
-    },
-  });
-
-  await prisma.user.upsert({
-    where: { email: "editor@escolaindustrial.cat" },
-    update: {},
-    create: {
-      email: "editor@escolaindustrial.cat",
-      name: "Editor",
-      password: hash,
-      role: "EDITOR",
-    },
-  });
+  await crearUsuari("admin@escolaindustrial.cat", "Admin", "ADMIN", "SEED_ADMIN_PASSWORD");
+  await crearUsuari("editor@escolaindustrial.cat", "Editor", "EDITOR", "SEED_EDITOR_PASSWORD");
 
   await prisma.screen.upsert({
     where: { slug: "entrada" },
