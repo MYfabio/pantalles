@@ -1,0 +1,13 @@
+{
+  "versio": "0.2.1",
+  "fitxers": {
+    "avisos.mjs": "91347c3e1e8a5b67124922a0a42814c9e1b43ba4582ac55074b88a85040033d7",
+    "avisos.d.mts": "b2680628c3c1beb5f2cb67dd0ac65197c854a10fac7d7371910b7f92d08b2414",
+    "alta-compte.mjs": "0adb639e70189b9e82c801b234806e1379ff7bd682ca2da9af223dc95f33fd74",
+    "alta-compte.d.mts": "748f89b8397375bff3546cc2462e8a1a8708cf8740adc0d2aa586a13a4a47f14",
+    "activitat.mjs": "306d3ac5592ae481bdcbdb1402c90b8038d6526f274d4f57bff51992f1fcf252",
+    "activitat.d.mts": "3a3c407d25644545d08fcd1aa72ce7ee3151a870c966f8024a4a9fc712ded658",
+    "salut.mjs": "475aa9651a124ea24d3f9ffa8fcda341b26b5148bc40b68e83a560169f7f3a2d",
+    "salut.d.mts": "66547fd45586b88498d22ec110e7e1a491ba8cf84ec35b93f02472e3a4c74ee4"
+  }
+}
