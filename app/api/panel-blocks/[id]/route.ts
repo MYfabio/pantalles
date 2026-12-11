@@ -1,16 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUsuari } from "@/lib/admin";
+import { iniciDelDia } from "@/lib/hora";
 
 export const dynamic = "force-dynamic";
 
 // The editor sends plain YYYY-MM-DD. A start date means "from that day on" and
 // an end date means "up to and including that day", so they expand to opposite
-// ends of the day.
+// ends of the day, in the school's time zone (the server runs in UTC).
 function toBoundary(value: unknown, edge: "start" | "end") {
   if (!value || typeof value !== "string") return null;
-  const suffix = edge === "start" ? "T00:00:00.000Z" : "T23:59:59.999Z";
-  const date = new Date(value.length === 10 ? `${value}${suffix}` : value);
+  const date =
+    value.length !== 10
+      ? new Date(value)
+      : edge === "start"
+        ? iniciDelDia(value)
+        : new Date(iniciDelDia(value, 1).getTime() - 1);
   return isNaN(date.getTime()) ? null : date;
 }
 

@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { imageSlotFor, layoutFor, spansFullWidth } from "@/lib/panel-layout";
 import { DEFAULT_THEME, tintFor, type PanelTheme } from "@/lib/panel-theme";
+import { textData, textHora } from "@/lib/hora";
+import { useHoraServidor } from "@/lib/use-hora-servidor";
 
 export const COLORS: Record<string, string> = {
   general: "#a00842",
@@ -36,8 +38,7 @@ export interface SustainabilityIndicatorData {
   enabled: boolean;
 }
 
-function calculaIndicador(cfg: SustainabilityIndicatorData): number {
-  const avui = new Date();
+function calculaIndicador(cfg: SustainabilityIndicatorData, avui: Date): number {
   const inici = new Date(cfg.dataInici);
   const dies = Math.max(0, Math.floor((avui.getTime() - inici.getTime()) / (1000 * 60 * 60 * 24)));
   let periodes = 0;
@@ -94,10 +95,6 @@ export interface PanelSettingsData {
   sustainabilityImageUrl?: string | null;
   /** Aparença pròpia del panell; sense ella, el granat de sempre. */
   theme?: PanelTheme | null;
-}
-
-function pad(n: number) {
-  return String(n).padStart(2, "0");
 }
 
 /**
@@ -178,15 +175,9 @@ export default function PanelDisplay({
   settings: PanelSettingsData;
   sustainabilityIndicators?: SustainabilityIndicatorData[];
 }) {
-  const [now, setNow] = useState<Date | null>(null);
+  const now = useHoraServidor();
   const [weather, setWeather] = useState("Carregant temps...");
   const [sustainabilityValues, setSustainabilityValues] = useState<Record<string, number> | null>(null);
-
-  useEffect(() => {
-    setNow(new Date());
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -212,28 +203,19 @@ export default function PanelDisplay({
     };
   }, []);
 
+  // Es recalcula un cop per hora, amb la mateixa hora que el rellotge.
+  const horaActual = now ? Math.floor(now.getTime() / 3600000) : null;
   useEffect(() => {
-    const update = () => {
-      const values: Record<string, number> = {};
-      for (const indicator of sustainabilityIndicators) {
-        values[indicator.key] = calculaIndicador(indicator);
-      }
-      setSustainabilityValues(values);
-    };
-    update();
-    const id = setInterval(update, 60 * 60 * 1000);
-    return () => clearInterval(id);
-  }, [sustainabilityIndicators]);
+    if (horaActual === null) return;
+    const values: Record<string, number> = {};
+    for (const indicator of sustainabilityIndicators) {
+      values[indicator.key] = calculaIndicador(indicator, new Date(horaActual * 3600000));
+    }
+    setSustainabilityValues(values);
+  }, [sustainabilityIndicators, horaActual]);
 
-  const clockText = now ? `${pad(now.getHours())}:${pad(now.getMinutes())}` : "--:--";
-  const dateText = now
-    ? new Intl.DateTimeFormat("ca-ES", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(now)
-    : "Carregant...";
+  const clockText = now ? textHora(now) : "--:--";
+  const dateText = now ? textData(now) : "Carregant...";
 
   const active = blocks.filter(isBlockShown);
   // Un bloc amb la imatge a pantalla completa ho ocupa tot mentre és actiu:
